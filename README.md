@@ -30,11 +30,13 @@ To ensure efficient training, the Vision Encoder and LLM are frozen, and only th
 
 ### Prerequisites
 
+**This project uses python 3.12.3**
+
 Ensure you have the dependencies installed. It is recommended to use the provided virtual environment:
 
 ```bash
 source venv/bin/activate
-pip install -r requirements.txt # If available, otherwise check main.py imports
+pip install -r requirements.txt
 ```
 
 ### Training
