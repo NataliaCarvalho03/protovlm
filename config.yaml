@@ -1,0 +1,27 @@
+dataset:
+  root_dir: "/media/natalia/natalia/plant-village-images/PlantVillage"
+  
+  label_to_caption:
+    Pepper__bell___Bacterial_spot: "This pepper bell leaf is infected with Bacterial Spot."
+    Pepper__bell___healthy: "A healthy and vigorous pepper bell leaf."
+    Potato___Early_blight: "This potato leaf shows signs of Early Blight infection."
+    Potato___healthy: "This is a healthy potato leaf, showing no signs of pathogens."
+    Potato___Late_blight: "This potato leaf shows signs of Late Blight infection."
+    Tomato_Bacterial_spot: "This tomato leaf is infected with Bacterial Spot."
+    Tomato_Early_blight: "This tomato leaf is showing signs of Early Blight disease."
+    Tomato_healthy: "A perfectly healthy and vigorous tomato leaf."
+    Tomato_Late_blight: "This tomato leaf is infected with Late Blight pathogens."
+    Tomato_Leaf_Mold: "Symptoms of Leaf Mold are visible on this tomato leaf."
+    Tomato_Septoria_leaf_spot: "This tomato leaf is infected with Septoria Leaf Spot."
+    Tomato_Spider_mites_Two_spotted_spider_mite: "This tomato leaf is infested with Two-Spotted Spider Mites."
+    Tomato__Target_Spot: "Target Spot infection is present on this tomato leaf."
+    Tomato__Tomato_mosaic_virus: "This tomato leaf shows signs of Tomato Mosaic Virus."
+    Tomato__Tomato_YellowLeaf__Curl_Virus: "This tomato leaf is infected with Tomato Yellow Leaf Curl Virus."
+
+train:
+  epochs: 1
+  lr: 1e-4
+  batch_size: 8
+
+model:
+  projection_dim: 768
