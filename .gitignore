@@ -159,3 +159,4 @@ cython_debug/
 data/
 error_logs.txt
 training_loss*.png
+doc/

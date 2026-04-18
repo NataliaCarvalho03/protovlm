@@ -3,7 +3,7 @@ import argparse
 from PIL import Image
 from torchvision import transforms
 from transformers import GPT2Tokenizer
-from leafnet_mini.protovlm import ProtoVLM
+from protovlm.protovlm import ProtoVLM
 
 def run_inference(image_path, prompt, model_path="leafnet_v1_epoch_5.pth"):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -15,12 +15,17 @@ def run_inference(image_path, prompt, model_path="leafnet_v1_epoch_5.pth"):
     
     model = ProtoVLM().to(device)
     
-    # Load projector weights (the "Translator")
+    # Load full model weights (Projector + Fine-tuned LLM layers)
     try:
-        model.projector.load_state_dict(torch.load(model_path, map_location=device))
-        print(f"Weights loaded from: {model_path}")
-    except FileNotFoundError:
-        print(f"Warning: File {model_path} not found. Using random weights in the projector.")
+        model.load_state_dict(torch.load(model_path, map_location=device))
+        print(f"Full model weights loaded from: {model_path}")
+    except Exception as e:
+        print(f"Warning: Could not load full model weights: {e}. Trying to load as projector only...")
+        try:
+            model.projector.load_state_dict(torch.load(model_path, map_location=device))
+            print("Loaded as projector only.")
+        except:
+            print("Failed to load weights.")
 
     model.eval()
 
@@ -57,10 +62,14 @@ def run_inference(image_path, prompt, model_path="leafnet_v1_epoch_5.pth"):
         # Initial Concatenation
         full_embeds = torch.cat((img_embeds, text_embeds), dim=1)
         
+        # Create attention mask (1 for each token in full_embeds)
+        attention_mask = torch.ones(full_embeds.shape[:2], dtype=torch.long).to(device)
+        
         # Generate tokens (max_new_tokens defines the response length)
         output_ids = model.llm.generate(
             inputs_embeds=full_embeds,
-            max_new_tokens=20,           # Reduced: training sentences are short
+            attention_mask=attention_mask,
+            max_new_tokens=50,           # Reduced: training sentences are short
             num_beams=3,                # Fewer search paths avoid "hallucination"
             no_repeat_ngram_size=2,
             early_stopping=True,
@@ -71,17 +80,22 @@ def run_inference(image_path, prompt, model_path="leafnet_v1_epoch_5.pth"):
         )
 
     # 5. Decode and Print
+    # We decode only the tokens generated AFTER the input_embeds
     generated_text = tokenizer.decode(output_ids[0], skip_special_tokens=True)
+    
+    # Clean up: if the model repeats the prompt, we remove it for clarity
+    clean_output = generated_text.replace(prompt, "").strip()
+    
     print("\n" + "="*30)
     print(f"PROMPT: {prompt}")
-    print(f"MODEL OUTPUT: {generated_text}")
+    print(f"MODEL RESPONSE: {clean_output}")
     print("="*30)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ProtoVLM Inference (VLM)")
-    parser.add_argument("--image", type=str, required=True, help="Path to the leaf image")
-    parser.add_argument("--prompt", type=str, default="This leaf is", help="Text prompt to start the caption")
-    parser.add_argument("--checkpoint", type=str, default="leafnet_v1_epoch_5.pth", help="Path to the projector's .pth file")
+    parser.add_argument("--image", type=str, required=True, help="Path to the image")
+    parser.add_argument("--prompt", type=str, default="Diagnosis:", help="Text prompt to start the caption")
+    parser.add_argument("--checkpoint", type=str, default="data/model-v2-reverted/leafnet_v2_reverted_epoch_20.pth", help="Path to the projector's .pth file")
     
     args = parser.parse_args()
     run_inference(args.image, args.prompt, args.checkpoint)

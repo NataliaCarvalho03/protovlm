@@ -26,11 +26,23 @@ class ProtoVLM(nn.Module):
             nn.Linear(projection_dim, projection_dim)
         ).to(self.device)
         
-        # --- APPLYING FREEZING ---
+        # --- APPLYING SELECTIVE UNFREEZING ---
+        # 1. Freeze everything by default
         for param in self.parameters():
             param.requires_grad = False
             
+        # 2. Unfreeze the Projector (The "Translator")
         for param in self.projector.parameters():
+            param.requires_grad = True
+
+        # 3. Unfreeze the last 2 layers of GPT-2 (The "Brain's specific knowledge")
+        # GPT-2 small has 12 layers (0 to 11)
+        for block in self.llm.transformer.h[-2:]:
+            for param in block.parameters():
+                param.requires_grad = True
+
+        # 4. Unfreeze the LM Head (The "Voice")
+        for param in self.llm.lm_head.parameters():
             param.requires_grad = True
 
     def forward(self, images, input_ids):

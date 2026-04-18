@@ -29,18 +29,38 @@ class ProtoDataset(Dataset):
         image, label_idx = self.data[idx]
         class_name = self.classes[label_idx]
 
+        # Append EOS token so the model learns when to stop
+        caption = self.label2caption[class_name] + self.tokenizer.eos_token
+
         # Tokenization
         tokens = self.tokenizer(
-            self.label2caption[class_name], 
+            caption, 
             padding='max_length', 
             truncation=True, 
-            max_length=32, 
+            max_length=64, 
             return_tensors="pt"
         )
+
+        input_ids = tokens.input_ids.squeeze(0)
+        attention_mask = tokens.attention_mask.squeeze(0)
+
+        # Create labels: we want the loss to ignore padding tokens (-100)
+        # but NOT ignore the EOS token.
+        labels = input_ids.clone()
+        labels[attention_mask == 0] = -100 
+        
+        # Mask the prompt "Diagnosis: " so the model doesn't waste loss on it
+        # "Diagnosis:" is usually 2 tokens in GPT-2 (Diagn + osis + :)
+        # We search for the first few tokens and mask them
+        prompt_ids = self.tokenizer.encode("Diagnosis:", add_special_tokens=False)
+        for i in range(len(prompt_ids)):
+            if i < len(labels) and labels[i] == prompt_ids[i]:
+                labels[i] = -100
         
         return {
             "image": image,
-            "caption": self.label2caption[class_name],
-            "input_ids": tokens.input_ids.squeeze(0),
-            "attention_mask": tokens.attention_mask.squeeze(0)
+            "caption": caption,
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "labels": labels
         }

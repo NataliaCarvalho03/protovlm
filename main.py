@@ -27,7 +27,7 @@ def train_one_epoch(model, train_loader, optimizer, criterion):
     for batch in train_loader:
         images = batch['image'].to(device)
         input_ids = batch['input_ids'].to(device)
-        labels = input_ids.to(device)
+        labels = batch['labels'].to(device)
 
         optimizer.zero_grad()
 
@@ -63,8 +63,8 @@ if __name__ == "__main__":
         print("--> Checkpoint not found or incompatible. Starting new training.")
     
     # 2. Define Optimizer and Loss
-    optimizer = torch.optim.AdamW(filter(lambda p: p.requires_grad, model.parameters()), lr=1e-4)
-    criterion = nn.CrossEntropyLoss(ignore_index=tokenizer.pad_token_id)
+    optimizer = torch.optim.AdamW(filter(lambda p: p.requires_grad, model.parameters()), lr=float(config['train']['lr']))
+    criterion = nn.CrossEntropyLoss(ignore_index=-100) # Use standard ignore index
 
     # 3. Dataset Preparation
     label_to_caption = config["dataset"].get("label_to_caption", None)
@@ -95,7 +95,7 @@ if __name__ == "__main__":
             print(f"Error saving plot: {e}")
 
         save_path = os.path.join(save_dir, f"leafnet_v2_reverted_epoch_{epoch+1}.pth")
-        torch.save(model.projector.state_dict(), save_path)
-        print(f"Checkpoint saved: {save_path}")
+        torch.save(model.state_dict(), save_path)
+        print(f"Full model checkpoint saved: {save_path}")
 
     print("Training finished!")
